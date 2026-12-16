@@ -32,7 +32,6 @@ class ManualEmployeeFeatures(BaseModel):
     """
 
     transportation_expense: float = Field(ge=0)
-    distance_work: float = Field(ge=0)
     distance_to_work: float = Field(ge=0)
     age: int = Field(ge=16, le=100)
     daily_work_load_average: float = Field(ge=0)

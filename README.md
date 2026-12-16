@@ -21,3 +21,14 @@ The model's performance is evaluated using metrics such as accuracy and precisio
 Once validated, the model can be deployed in the company's production environment. Human Resources managers can then use it to predict employee absences and make informed decisions regarding workforce planning.
 
 ## Repository Contents
+
+## Backend tests
+
+The backend tests use an in-memory SQLite database and do not require a running
+PostgreSQL service. From `src/backend`, install the development dependencies
+and run:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
