@@ -8,10 +8,35 @@
   <section class="card">
     <h2>Nouvelle prédiction</h2>
 
-    @if (loading()) {
-      <p class="muted">Chargement des employés…</p>
-    } @else {
-      <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="mode-switch" role="group" aria-label="Source des données">
+      <button
+        type="button"
+        [attr.aria-pressed]="mode() === 'employee'"
+        (click)="setMode('employee')"
+      >
+        Employé enregistré
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="mode() === 'manual'"
+        (click)="setMode('manual')"
+      >
+        Saisie manuelle
+      </button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (mode() === 'employee') {
+        @if (loading()) {
+          <p class="muted">Chargement des employés…</p>
+        } @else if (employeeLoadError()) {
+          <p class="error">{{ employeeLoadError() }} Vous pouvez utiliser la saisie manuelle.</p>
+        } @else if (employees().length === 0) {
+          <p class="hint">
+            Aucun employé enregistré.
+            <a routerLink="/employees">Ajouter un employé</a> ou choisir la saisie manuelle.
+          </p>
+        }
         <div class="grid">
           <label>Employé
             <select formControlName="employee_id">
@@ -21,19 +46,57 @@
               }
             </select>
           </label>
-          <label>Motif d'absence (0–28)
-            <input type="number" min="0" max="28" formControlName="reason_for_absence" />
+        </div>
+      } @else {
+        <p class="hint">
+          Ces données ne créent pas de fiche employé, mais les caractéristiques sont conservées
+          dans l'historique des prédictions.
+        </p>
+        <div class="grid" formGroupName="manual_features">
+          <label>Frais de transport
+            <input type="number" min="0" formControlName="transportation_expense" />
           </label>
-          <label>Date d'absence
-            <input type="date" formControlName="absence_date" />
+          <label>Distance domicile-travail
+            <input type="number" min="0" formControlName="distance_to_work" />
+          </label>
+          <label>Âge
+            <input type="number" min="16" max="100" formControlName="age" />
+          </label>
+          <label>Charge de travail quotidienne moyenne
+            <input type="number" min="0" formControlName="daily_work_load_average" />
+          </label>
+          <label>IMC
+            <input type="number" min="0" formControlName="body_mass_index" />
+          </label>
+          <label>Niveau d'éducation (0–4)
+            <input type="number" min="0" max="4" formControlName="education" />
+          </label>
+          <label>Enfants
+            <input type="number" min="0" formControlName="children" />
+          </label>
+          <label>Animaux
+            <input type="number" min="0" formControlName="pets" />
           </label>
         </div>
-        <p class="hint">Code motif : 0 = non médical · 1–21 = maladies (CIM-10) · 22–28 = consultations, examens, suivi.</p>
-        <button class="primary" type="submit" [disabled]="form.invalid || saving()">
-          {{ saving() ? 'Calcul…' : 'Prédire' }}
-        </button>
-      </form>
-    }
+      }
+
+      <div class="grid common-fields">
+        <label>Motif d'absence (0–28)
+          <input type="number" min="0" max="28" formControlName="reason_for_absence" />
+        </label>
+        <label>Date d'absence
+          <input type="date" formControlName="absence_date" />
+        </label>
+      </div>
+      <p class="hint">Code motif : 0 = non médical · 1–21 = maladies (CIM-10) · 22–28 = consultations, examens, suivi.</p>
+      <button
+        class="primary"
+        type="submit"
+        [disabled]="!canSubmit()"
+      >
+        {{ saving() ? 'Calcul…' : 'Prédire' }}
+      </button>
+    </form>
 
     @if (error()) { <p class="error" style="margin-top:12px">{{ error() }}</p> }
 

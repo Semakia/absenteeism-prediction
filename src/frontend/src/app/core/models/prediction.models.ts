@@ -16,8 +16,24 @@ export interface PredictionItem {
   created_at: string;
 }
 
-export interface PredictRequest {
-  employee_id: number;
+export interface ManualEmployeeFeatures {
+  transportation_expense: number;
+  distance_to_work: number;
+  age: number;
+  daily_work_load_average: number;
+  body_mass_index: number;
+  education: number;
+  children: number;
+  pets: number;
+}
+
+interface PredictionRequestBase {
   reason_for_absence: number;
   absence_date: string;
 }
+
+export type PredictRequest = PredictionRequestBase &
+  (
+    | { employee_id: number; manual_features?: never }
+    | { employee_id?: never; manual_features: ManualEmployeeFeatures }
+  );

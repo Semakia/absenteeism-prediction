@@ -23,14 +23,26 @@ export class PredictionsComponent implements OnInit {
   employees = signal<Employee[]>([]);
   recent = signal<PredictionItem[]>([]);
   result = signal<PredictionResult | null>(null);
+  mode = signal<'employee' | 'manual'>('employee');
   loading = signal(true);
   saving = signal(false);
   error = signal<string | null>(null);
+  employeeLoadError = signal<string | null>(null);
 
-  form = this.fb.nonNullable.group({
+  form = this.fb.group({
     employee_id: [null as number | null, Validators.required],
     reason_for_absence: [26, [Validators.required, Validators.min(0), Validators.max(28)]],
     absence_date: ['', Validators.required],
+    manual_features: this.fb.nonNullable.group({
+      transportation_expense: [0, [Validators.required, Validators.min(0)]],
+      distance_to_work: [0, [Validators.required, Validators.min(0)]],
+      age: [35, [Validators.required, Validators.min(16), Validators.max(100)]],
+      daily_work_load_average: [0, [Validators.required, Validators.min(0)]],
+      body_mass_index: [0, [Validators.required, Validators.min(0)]],
+      education: [1, [Validators.required, Validators.min(0), Validators.max(4)]],
+      children: [0, [Validators.required, Validators.min(0)]],
+      pets: [0, [Validators.required, Validators.min(0)]],
+    }),
   });
 
   ngOnInit(): void {
@@ -40,7 +52,7 @@ export class PredictionsComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Impossible de charger les employés.');
+        this.employeeLoadError.set('Impossible de charger les employés.');
         this.loading.set(false);
       },
     });
@@ -55,20 +67,61 @@ export class PredictionsComponent implements OnInit {
     });
   }
 
+  setMode(mode: 'employee' | 'manual'): void {
+    this.mode.set(mode);
+    const employeeId = this.form.controls.employee_id;
+    if (mode === 'employee') {
+      employeeId.addValidators(Validators.required);
+    } else {
+      employeeId.removeValidators(Validators.required);
+    }
+    employeeId.updateValueAndValidity();
+    this.error.set(null);
+    this.result.set(null);
+  }
+
+  canSubmit(): boolean {
+    if (
+      this.saving() ||
+      this.form.controls.reason_for_absence.invalid ||
+      this.form.controls.absence_date.invalid
+    ) {
+      return false;
+    }
+
+    return this.mode() === 'employee'
+      ? !this.loading() &&
+          !this.employeeLoadError() &&
+          this.form.controls.employee_id.valid
+      : this.form.controls.manual_features.valid;
+  }
+
   submit(): void {
-    if (this.form.invalid) {
+    if (
+      this.form.controls.reason_for_absence.invalid ||
+      this.form.controls.absence_date.invalid ||
+      (this.mode() === 'employee' && this.form.controls.employee_id.invalid) ||
+      (this.mode() === 'manual' && this.form.controls.manual_features.invalid)
+    ) {
       return;
     }
     this.saving.set(true);
     this.error.set(null);
     this.result.set(null);
     const v = this.form.getRawValue();
-    this.predictionService
-      .predict({
-        employee_id: v.employee_id!,
-        reason_for_absence: v.reason_for_absence,
-        absence_date: v.absence_date,
-      })
+    const request =
+      this.mode() === 'employee'
+        ? {
+            employee_id: v.employee_id!,
+            reason_for_absence: v.reason_for_absence!,
+            absence_date: v.absence_date!,
+          }
+        : {
+            manual_features: v.manual_features,
+            reason_for_absence: v.reason_for_absence!,
+            absence_date: v.absence_date!,
+          };
+    this.predictionService.predict(request)
       .subscribe({
         next: (r) => {
           this.result.set(r);
@@ -85,7 +138,7 @@ export class PredictionsComponent implements OnInit {
   /** Nom lisible d'un employé à partir de son id (pour l'historique). */
   employeeName(id: number | null): string {
     if (id == null) {
-      return '—';
+      return 'Saisie manuelle';
     }
     const e = this.employees().find((x) => x.id === id);
     return e ? `${e.first_name} ${e.last_name}` : `#${id}`;
