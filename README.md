@@ -22,6 +22,81 @@ Once validated, the model can be deployed in the company's production environmen
 
 ## Repository Contents
 
+## Training procedure and evaluation
+
+The supplied dataset (`src/backend/data/absenteeism_raw.csv`) contains 700
+absence records. The target is an absence longer than the dataset median:
+with this dataset, an event is labelled excessive when its duration is
+**strictly greater than 3 hours**. The model estimates excessive absenteeism
+for an absence event; it does not predict whether an employee will be absent
+on a future date.
+
+### Train or retrain a model
+
+Start the application from the project root:
+
+```bash
+docker compose up --build
+```
+
+On a fresh database, the backend startup seed imports the bundled CSV and
+trains the initial model automatically. To import a new or updated CSV into an
+existing database and retrain:
+
+1. Authenticate with `POST http://localhost:8001/api/v1/auth/login` using
+   form fields `username` and `password`; take `access_token` from the response.
+2. Upload the dataset:
+
+   ```bash
+   curl -X POST http://localhost:8001/api/v1/data/import-csv \
+     -H "Authorization: Bearer <ACCESS_TOKEN>" \
+     -F "file=@src/backend/data/absenteeism_raw.csv"
+   ```
+
+   The import is idempotent: already-imported rows are skipped.
+3. Train and activate the selected model:
+
+   ```bash
+   curl -X POST http://localhost:8001/api/v1/data/train \
+     -H "Authorization: Bearer <ACCESS_TOKEN>"
+   ```
+
+The training endpoint returns held-out metrics and the cross-validation
+comparison. The same results are stored with the model version, exposed by
+`GET /api/v1/data/model-versions`, and shown for the active model on the
+dashboard. Model artifacts are stored in the `ml_artifacts` Docker volume.
+
+### Model selection
+
+Training uses a stratified 80/20 train/test split (`random_state=20`, 560
+training rows and 140 test rows for this dataset). Model selection runs only on
+the training partition with stratified cross-validation, using up to five
+folds (five for this dataset). `StandardScaler` is fitted independently inside
+each fold. The candidates are Logistic Regression (`max_iter=1000`) and Random
+Forest (300 trees, `min_samples_leaf=2`, balanced class weights); the model
+with the highest mean cross-validated ROC-AUC is selected, refitted on the full
+training partition, and evaluated once on the untouched test partition.
+
+The following results were measured on the supplied 700-row CSV. Cross-
+validation values are **mean ± standard deviation** across the five folds:
+
+| Candidate | Accuracy | Precision | Recall | F1 | ROC-AUC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Logistic Regression | 0.7304 ± 0.0285 | 0.7236 ± 0.0235 | 0.6627 ± 0.1003 | 0.6875 ± 0.0522 | 0.7789 ± 0.0219 |
+| Random Forest | 0.7268 ± 0.0342 | 0.7037 ± 0.0449 | 0.6980 ± 0.0627 | 0.6987 ± 0.0386 | 0.8063 ± 0.0235 |
+
+Random Forest was selected by mean ROC-AUC. On the separate 140-row test
+partition, its metrics were:
+
+| Accuracy | Precision | Recall | F1 | ROC-AUC |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.7643 | 0.7123 | 0.8125 | 0.7591 | 0.8323 |
+
+These are evaluation results for one reproducible random split, not a
+production-performance guarantee. The cross-validation standard deviations
+show the variation between folds; further validation on representative,
+time-separated company data is needed before operational use.
+
 ## Backend tests
 
 The backend tests use an in-memory SQLite database and do not require a running
@@ -32,11 +107,6 @@ and run:
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
-
-Model training compares Logistic Regression and Random Forest using stratified
-cross-validation (up to five folds), selects the highest mean ROC-AUC, then
-reports final metrics on a separate held-out test split. The comparison is
-available in the active-model dashboard and in the data/model API responses.
 
 ## Run with Docker Compose
 
