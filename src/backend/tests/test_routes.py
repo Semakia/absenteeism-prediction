@@ -117,6 +117,15 @@ def test_import_csv_route_returns_import_count(api_client, database, raw_csv_byt
     assert database.query(Employee).count() == 2
     assert database.query(AbsenceRecord).count() == 2
 
+    reimport = api_client.post(
+        "/api/v1/data/import-csv",
+        files={"file": ("absences.csv", raw_csv_bytes, "text/csv")},
+    )
+    assert reimport.status_code == 201
+    assert reimport.json() == {"imported_records": 0}
+    assert database.query(Employee).count() == 2
+    assert database.query(AbsenceRecord).count() == 2
+
 
 def test_train_route_activates_new_model(api_client, database, tmp_path, monkeypatch):
     employee = Employee(
