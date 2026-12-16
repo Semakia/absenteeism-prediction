@@ -20,6 +20,33 @@ The model's performance is evaluated using metrics such as accuracy and precisio
 - ### Deployment and Use:
 Once validated, the model can be deployed in the company's production environment. Human Resources managers can then use it to predict employee absences and make informed decisions regarding workforce planning.
 
+## Application screenshots
+
+These screenshots show the main pages of the application. The dashboard reflects
+the model and data available in the local instance at capture time, so its
+metrics may differ from a newly trained model. The prediction form contains
+example inputs; no prediction was submitted.
+
+### Login
+
+![Login page](assets/screenshots/login.png)
+
+### Dashboard
+
+![Dashboard page](assets/screenshots/dashboard.png)
+
+### Employees
+
+![Employees page](assets/screenshots/employees.png)
+
+### Predictions
+
+![Predictions page with manual entry selected](assets/screenshots/predictions.png)
+
+### Guide
+
+![Guide page](assets/screenshots/help.png)
+
 ## Repository Contents
 
 ## Training procedure and evaluation
