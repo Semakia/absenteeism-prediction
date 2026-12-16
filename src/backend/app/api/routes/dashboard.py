@@ -55,6 +55,9 @@ def get_stats(db: Session = Depends(get_db)):
             f1_score=active_version.f1_score,
             roc_auc=active_version.roc_auc,
             trained_at=active_version.trained_at.isoformat(),
+            selected_model=active_version.selected_model,
+            cv_folds=active_version.cv_folds,
+            cv_results=active_version.cv_results,
         )
         if active_version
         else None

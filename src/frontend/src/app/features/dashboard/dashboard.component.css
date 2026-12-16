@@ -1,1 +1,9 @@
 /* Styles fournis par le design system global (src/styles.css). */
+.cv-heading {
+  margin: 20px 0 10px;
+  font-size: 14px;
+}
+
+.cv-table {
+  overflow-x: auto;
+}

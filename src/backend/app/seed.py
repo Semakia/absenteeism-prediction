@@ -75,6 +75,9 @@ def seed_initial_model(db) -> None:
             recall=result.recall,
             f1_score=result.f1_score,
             roc_auc=result.roc_auc,
+            selected_model=result.selected_model,
+            cv_folds=result.cv_folds,
+            cv_results=result.cv_results,
             artifact_path=str(result.artifact_dir),
         )
     )

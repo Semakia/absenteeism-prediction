@@ -32,3 +32,15 @@ and run:
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
+
+Model training compares Logistic Regression and Random Forest using stratified
+cross-validation (up to five folds), selects the highest mean ROC-AUC, then
+reports final metrics on a separate held-out test split. The comparison is
+available in the active-model dashboard and in the data/model API responses.
+
+## Run with Docker Compose
+
+From the project root, run `docker compose up --build`. The Angular interface is
+available at `http://localhost:4200`, and the backend API documentation at
+`http://localhost:8001/docs`. Nginx serves the frontend and proxies `/api/v1`
+requests to the backend container.

@@ -162,6 +162,34 @@ def test_train_route_activates_new_model(api_client, database, tmp_path, monkeyp
         recall=0.85,
         f1_score=0.82,
         roc_auc=0.95,
+        selected_model="Random Forest",
+        cv_folds=5,
+        cv_results={
+            "Logistic Regression": {
+                "accuracy_mean": 0.8,
+                "accuracy_std": 0.1,
+                "precision_mean": 0.8,
+                "precision_std": 0.1,
+                "recall_mean": 0.8,
+                "recall_std": 0.1,
+                "f1_score_mean": 0.8,
+                "f1_score_std": 0.1,
+                "roc_auc_mean": 0.8,
+                "roc_auc_std": 0.1,
+            },
+            "Random Forest": {
+                "accuracy_mean": 0.9,
+                "accuracy_std": 0.1,
+                "precision_mean": 0.9,
+                "precision_std": 0.1,
+                "recall_mean": 0.9,
+                "recall_std": 0.1,
+                "f1_score_mean": 0.9,
+                "f1_score_std": 0.1,
+                "roc_auc_mean": 0.9,
+                "roc_auc_std": 0.1,
+            },
+        },
     )
     monkeypatch.setattr(data_routes, "train_and_evaluate", lambda *args: result)
 
@@ -169,6 +197,9 @@ def test_train_route_activates_new_model(api_client, database, tmp_path, monkeyp
 
     assert response.status_code == 200
     assert response.json()["version"] == "new"
+    assert response.json()["selected_model"] == "Random Forest"
+    assert response.json()["cv_folds"] == 5
+    assert response.json()["cv_results"]["Random Forest"]["roc_auc_mean"] == 0.9
     versions = database.query(ModelVersion).order_by(ModelVersion.version).all()
     assert [(version.version, version.is_active) for version in versions] == [
         ("new", True),

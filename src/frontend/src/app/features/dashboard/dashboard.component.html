@@ -25,6 +25,9 @@
       @if (s.active_model; as m) {
         <section class="card" data-tour="model">
           <h2>Modèle actif <small>· v{{ m.version }}</small></h2>
+          @if (m.selected_model) {
+            <p class="hint">Modèle retenu : {{ m.selected_model }}. Évaluation finale sur le jeu de test indépendant.</p>
+          }
           <div class="metrics">
             <div class="metric"><b>{{ m.accuracy | number:'1.0-3' }}</b><span>Accuracy</span></div>
             <div class="metric"><b>{{ m.precision | number:'1.0-3' }}</b><span>Precision</span></div>
@@ -32,6 +35,39 @@
             <div class="metric"><b>{{ m.f1_score | number:'1.0-3' }}</b><span>F1</span></div>
             <div class="metric"><b>{{ m.roc_auc | number:'1.0-3' }}</b><span>ROC AUC</span></div>
           </div>
+          @if (m.cv_results; as comparisons) {
+            <h3 class="cv-heading">Comparaison en validation croisée ({{ m.cv_folds }} plis)</h3>
+            <div class="cv-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Modèle</th>
+                    <th>Accuracy</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>F1</th>
+                    <th>ROC AUC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of comparisons | keyvalue; track entry.key) {
+                    <tr>
+                      <td>{{ entry.key }}</td>
+                      <td>{{ entry.value.accuracy_mean | number:'1.0-3' }} ± {{ entry.value.accuracy_std | number:'1.0-3' }}</td>
+                      <td>{{ entry.value.precision_mean | number:'1.0-3' }} ± {{ entry.value.precision_std | number:'1.0-3' }}</td>
+                      <td>{{ entry.value.recall_mean | number:'1.0-3' }} ± {{ entry.value.recall_std | number:'1.0-3' }}</td>
+                      <td>{{ entry.value.f1_score_mean | number:'1.0-3' }} ± {{ entry.value.f1_score_std | number:'1.0-3' }}</td>
+                      <td>{{ entry.value.roc_auc_mean | number:'1.0-3' }} ± {{ entry.value.roc_auc_std | number:'1.0-3' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="hint">
+              Valeurs affichées : moyenne ± écart-type entre les plis.
+              Le modèle retenu est celui qui obtient le meilleur ROC AUC moyen.
+            </p>
+          }
         </section>
       } @else {
         <section class="card"><p class="muted">Aucun modèle actif.</p></section>

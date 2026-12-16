@@ -36,6 +36,14 @@ def test_training_rejects_too_few_records(tmp_path):
         train_and_evaluate(make_training_data(19), tmp_path)
 
 
+def test_training_rejects_data_with_only_one_target_class(tmp_path):
+    dataframe = make_training_data()
+    dataframe["absenteeism_time_in_hours"] = 0
+
+    with pytest.raises(ValueError, match="at least two records in each target class"):
+        train_and_evaluate(dataframe, tmp_path)
+
+
 def test_training_saves_artifacts_and_evaluates_held_out_data(tmp_path):
     result = train_and_evaluate(make_training_data(), tmp_path, test_size=0.25)
 
@@ -47,12 +55,25 @@ def test_training_saves_artifacts_and_evaluates_held_out_data(tmp_path):
     assert 0 <= result.f1_score <= 1
     assert 0 <= result.roc_auc <= 1
     assert result.threshold_hours == 4
+    assert result.selected_model in {"Logistic Regression", "Random Forest"}
+    assert result.cv_folds == 5
+    assert result.selected_model == max(
+        result.cv_results, key=lambda name: result.cv_results[name]["roc_auc_mean"]
+    )
+    assert set(result.cv_results) == {"Logistic Regression", "Random Forest"}
+    for metrics in result.cv_results.values():
+        for metric in ("accuracy", "precision", "recall", "f1_score", "roc_auc"):
+            assert 0 <= metrics[f"{metric}_mean"] <= 1
+            assert metrics[f"{metric}_std"] >= 0
     assert (result.artifact_dir / "model.joblib").is_file()
     assert (result.artifact_dir / "scaler.joblib").is_file()
 
     metadata = json.loads((result.artifact_dir / "metadata.json").read_text())
     assert metadata["version"] == result.version
     assert metadata["threshold_hours"] == result.threshold_hours
+    assert metadata["selected_model"] == result.selected_model
+    assert metadata["cv_folds"] == result.cv_folds
+    assert metadata["cv_results"] == result.cv_results
 
     bundle = load_model_bundle(result.artifact_dir)
     probability, is_excessive = predict_one(
