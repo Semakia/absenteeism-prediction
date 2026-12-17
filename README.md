@@ -33,7 +33,7 @@ example inputs; no prediction was submitted.
 
 ### Dashboard
 
-![Dashboard page](assets/screenshots/dashboard.png)
+![Dashboard page](assets/screenshots/dashboard_page.png)
 
 ### Employees
 
@@ -41,7 +41,7 @@ example inputs; no prediction was submitted.
 
 ### Predictions
 
-![Predictions page with manual entry selected](assets/screenshots/predictions.png)
+![Predictions page with manual entry selected](assets/screenshots/predictions_page.png)
 
 ### Guide
 
