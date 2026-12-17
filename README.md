@@ -45,7 +45,7 @@ example inputs; no prediction was submitted.
 
 ### Guide
 
-![Guide page](assets/screenshots/help.png)
+![Guide page](assets/tutoriel/guide.png)
 
 ## Repository Contents
 
