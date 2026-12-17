@@ -50,6 +50,9 @@ def train_model(db: Session = Depends(get_db)):
         recall=result.recall,
         f1_score=result.f1_score,
         roc_auc=result.roc_auc,
+        selected_model=result.selected_model,
+        cv_folds=result.cv_folds,
+        cv_results=result.cv_results,
         artifact_path=str(result.artifact_dir),
     )
     db.add(version)
@@ -63,6 +66,9 @@ def train_model(db: Session = Depends(get_db)):
         f1_score=version.f1_score,
         roc_auc=version.roc_auc,
         trained_at=version.trained_at.isoformat(),
+        selected_model=version.selected_model,
+        cv_folds=version.cv_folds,
+        cv_results=version.cv_results,
     )
 
 
@@ -79,6 +85,9 @@ def list_model_versions(db: Session = Depends(get_db)):
             f1_score=v.f1_score,
             roc_auc=v.roc_auc,
             trained_at=v.trained_at.isoformat(),
+            selected_model=v.selected_model,
+            cv_folds=v.cv_folds,
+            cv_results=v.cv_results,
         )
         for v in versions
     ]

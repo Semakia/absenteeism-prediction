@@ -32,7 +32,6 @@ class ManualEmployeeFeatures(BaseModel):
     """
 
     transportation_expense: float = Field(ge=0)
-    distance_work: float = Field(ge=0)
     distance_to_work: float = Field(ge=0)
     age: int = Field(ge=16, le=100)
     daily_work_load_average: float = Field(ge=0)
@@ -64,7 +63,7 @@ class PredictionOut(BaseModel):
     employee_id: int | None
     reason_for_absence: int
     absence_date: date
-    manual_features: ManualEmployeeFeatures | None
+    input_features: dict
     probability: float
     is_excessive: bool
     model_version: str

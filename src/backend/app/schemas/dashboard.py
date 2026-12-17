@@ -30,6 +30,9 @@ class ModelInfo(BaseModel):
     f1_score: float
     roc_auc: float
     trained_at: str
+    selected_model: str | None = None
+    cv_folds: int | None = None
+    cv_results: dict[str, dict[str, float]] | None = None
 
 
 class DashboardStats(BaseModel):
