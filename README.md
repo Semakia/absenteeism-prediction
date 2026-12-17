@@ -29,21 +29,31 @@ example inputs; no prediction was submitted.
 
 ### Login
 
+The login page is the entry point for authenticated users.
+
 ![Login page](assets/screenshots/login.png)
 
 ### Dashboard
+
+The dashboard summarizes absence statistics and the active model's performance.
 
 ![Dashboard page](assets/screenshots/dashboard_page.png)
 
 ### Employees
 
+The employees page provides a searchable overview of employee records.
+
 ![Employees page](assets/screenshots/employees.png)
 
 ### Predictions
 
+The predictions page lets users choose an employee or enter characteristics manually.
+
 ![Predictions page with manual entry selected](assets/screenshots/predictions_page.png)
 
 ### Guide
+
+The guide explains absence reason groups and how to interpret prediction results.
 
 ![Guide page](assets/tutoriel/guide.png)
 
