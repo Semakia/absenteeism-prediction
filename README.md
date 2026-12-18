@@ -162,3 +162,75 @@ From the project root, run `docker compose up --build`. The Angular interface is
 available at `http://localhost:4200`, and the backend API documentation at
 `http://localhost:8001/docs`. Nginx serves the frontend and proxies `/api/v1`
 requests to the backend container.
+
+## GCP VM deployment
+
+The initial GCP deployment uses Terraform to provision one Ubuntu 24.04
+Compute Engine VM (`e2-standard-2`) in `europe-west1`, a static external IP,
+and a separate 100 GB persistent disk for PostgreSQL and model artifacts.
+Docker Compose runs the frontend, API, and PostgreSQL on a private container
+network; only the frontend's HTTP port is exposed. The SSH firewall rule is
+restricted to the CIDR supplied during setup, and PostgreSQL has no public
+port.
+
+### Provision the VM
+
+Install Terraform and the Google Cloud CLI, select a GCP project with billing
+enabled, then authenticate Terraform:
+
+```bash
+gcloud auth application-default login
+gcloud config set project YOUR_GCP_PROJECT_ID
+cd infra/terraform
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Edit `terraform.tfvars` with the project ID, your OpenSSH **public** key, and
+your public IP in CIDR form (for example `203.0.113.10/32`). Review and create
+the infrastructure:
+
+```bash
+terraform init
+terraform plan
+terraform apply
+terraform output -raw public_ip
+```
+
+Terraform enables the Compute Engine and IAM APIs. The VM startup script
+installs Docker Compose and mounts the persistent data disk at
+`/mnt/absenteeism-data`. Wait for startup to finish before deploying the app.
+The Terraform state file is local and excluded from Git; keep it private and
+back it up. The data disk has Terraform deletion protection enabled.
+
+### Deploy the application
+
+Connect using the SSH user and zone from `terraform.tfvars` (the defaults are
+`deploy` and `europe-west1-b`), then clone this repository into the VM using a
+repository URL the VM can access:
+
+```bash
+gcloud compute ssh deploy@absenteeism-vm --zone europe-west1-b
+sudo mkdir -p /opt/absenteeism-prediction
+sudo chown deploy:deploy /opt/absenteeism-prediction
+git clone YOUR_REPOSITORY_URL /opt/absenteeism-prediction
+cd /opt/absenteeism-prediction
+cp deploy/env.production.example .env
+chmod 600 .env
+```
+
+Edit `.env` before starting the services. Set unique random values for
+`SECRET_KEY`, `POSTGRES_PASSWORD`, and `INITIAL_ADMIN_PASSWORD`; for example,
+generate hexadecimal secrets with `openssl rand -hex 32`. Use the same
+hexadecimal value in `POSTGRES_PASSWORD` and the password portion of
+`DATABASE_URL`. Then build and start the production stack:
+
+```bash
+sudo docker compose --env-file .env -f docker-compose.prod.yml up -d --build
+sudo docker compose --env-file .env -f docker-compose.prod.yml ps
+```
+
+The application is available at `http://VM_STATIC_IP`. PostgreSQL data and
+model artifacts persist on the attached data disk across VM restarts. This
+setup does **not** configure automated backups or HTTPS. The IP-only endpoint
+uses plain HTTP, so do not use real employee data or credentials until HTTPS
+and tested database backups have been configured.
